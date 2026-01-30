@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fluy • Controle Financeiro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --green:#1db954;
+  --yellow:#f5c518;
+  --red:#ef4444;
+  --dark:#020617;
+  --light:#f1f5f9;
+}
+
+body{margin:0;font-family:Inter,sans-serif;background:var(--light);color:#111;}
+.dark{background:var(--dark);color:#fff;}
+.app{max-width:420px;margin:auto;min-height:100vh;padding-bottom:40px;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:linear-gradient(135deg,var(--green),var(--yellow));display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;}
+#splash h1{color:#fff;font-size:42px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+
+/* HEADER */
+header{display:flex;justify-content:space-between;align-items:center;padding:16px;background:linear-gradient(135deg,var(--green),var(--yellow));color:#fff;}
+header h2{display:flex;align-items:center;gap:8px;}
+header button{background:none;border:none;font-size:18px;color:#fff;cursor:pointer;}
+
+/* CARDS */
+.card{background:#fff;margin:16px;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.1);}
+.dark .card{background:#020617;}
+.saldo{font-size:32px;font-weight:700;}
+.actions{display:flex;gap:12px;margin-top:12px;}
+.btn{flex:1;padding:14px;border-radius:14px;border:none;font-weight:700;cursor:pointer;transition:.2s;}
+.btn:active{transform:scale(.95);}
+.receita{background:var(--green);color:#fff;}
+.despesa{background:var(--red);color:#fff;}
+
+/* LISTA */
+.list{margin-top:10px;}
+.item{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #e5e7eb;}
+
+/* LIMITE */
+.progress{height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-top:10px;}
+.bar{height:100%;width:0%;background:var(--green);transition:.4s;}
+.percent{font-size:13px;margin-top:4px;opacity:.7;}
+
+/* MENSAGEM */
+.msg{text-align:center;margin-top:10px;font-weight:600;animation:slide .5s;}
+@keyframes slide{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <h1>Fluy</h1>
+  <p style="color:#fff">Seu dinheiro, no controle</p>
+</div>
+
+<div class="app">
+
+<header>
+  <h2>💸 Fluy</h2>
+  <button onclick="toggleDark()">🌙</button>
+</header>
+
+<!-- SALDO -->
+<div class="card">
+  <div>Saldo disponível</div>
+  <div class="saldo" id="saldo">R$ 0,00</div>
+  <div class="actions">
+    <button class="btn receita" onclick="toggleReceita()">+ Receita</button>
+    <button class="btn despesa" onclick="toggleDespesa()">- Despesa</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<!-- RECEITA -->
+<div class="card" id="receitaBox" style="display:none">
+  <strong>Adicionar Receita</strong>
+  <input id="valorReceita" type="number" placeholder="Valor" style="width:100%;padding:14px;border-radius:14px;margin-top:10px">
+  <div style="display:flex;gap:10px;margin-top:10px;">
+    <button onclick="addReceita('Salário')" style="flex:1;background:#1db954;color:#fff;border:none;border-radius:10px;">💼 Salário</button>
+    <button onclick="addReceita('Renda extra')" style="flex:1;background:#22c55e;color:#fff;border:none;border-radius:10px;">⚡ Extra</button>
+    <button onclick="addReceita('Freelance')" style="flex:1;background:#4ade80;color:#fff;border:none;border-radius:10px;">🧑‍💻 Freelance</button>
+  </div>
+</div>
+
+<!-- DESPESA -->
+<div class="card" id="despesaBox" style="display:none">
+  <strong>Adicionar Despesa</strong>
+  <input id="valorDespesa" type="number" placeholder="Valor" style="width:100%;padding:14px;border-radius:14px;margin-top:10px">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">
+    <button onclick="addDespesa('Moradia')" style="flex:1 0 45%;background:#2563eb;color:#fff;border:none;border-radius:10px;">🏠 Moradia</button>
+    <button onclick="addDespesa('Alimentação')" style="flex:1 0 45%;background:#f97316;color:#fff;border:none;border-radius:10px;">🍔 Alimentação</button>
+    <button onclick="addDespesa('Transporte')" style="flex:1 0 45%;background:#a855f7;color:#fff;border:none;border-radius:10px;">🚗 Transporte</button>
+    <button onclick="addDespesa('Lazer')" style="flex:1 0 45%;background:#ec4899;color:#fff;border:none;border-radius:10px;">🎉 Lazer</button>
+    <button onclick="addDespesa('Saúde')" style="flex:1 0 45%;background:#22c55e;color:#fff;border:none;border-radius:10px;">🏥 Saúde</button>
+    <button onclick="addDespesa('Educação')" style="flex:1 0 45%;background:#eab308;color:#fff;border:none;border-radius:10px;">📚 Educação</button>
+  </div>
+</div>
+
+<!-- LIMITE DE GASTOS -->
+<div class="card">
+  <strong>Limite de gastos mensais</strong>
+  <input id="limite" type="number" placeholder="Definir limite" style="width:100%;padding:14px;border-radius:14px;margin-top:10px">
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="percent" id="percent">0%</div>
+</div>
+
+<!-- GRÁFICO -->
+<div class="card">
+  <strong>Resumo financeiro</strong>
+  <canvas id="chart"></canvas>
+</div>
+
+<!-- LANÇAMENTOS -->
+<div class="card">
+  <strong>Lançamentos</strong>
+  <div id="lista"></div>
+</div>
+
+</div>
+
+<script>
+// SPLASH
+setTimeout(()=>{document.getElementById('splash').style.display='none'},2000);
+
+// LOCAL STORAGE ORGANIZADO
+let dataStore = JSON.parse(localStorage.getItem("fluyData"))||{receitas:[],despesas:[],limite:0};
+
+const msgsR=["Boa! Receita 💰","Fluxo positivo 😎","Renda nova 🚀"];
+const msgsD=["Saiu um pouco 😅","Despesa registrada","O bolso sentiu 💸"];
+
+function salvar(){localStorage.setItem("fluyData",JSON.stringify(dataStore));}
+
+function atualizar(){
+  const totalR = dataStore.receitas.reduce((a,b)=>a+b.valor,0);
+  const totalD = dataStore.despesas.reduce((a,b)=>a+b.valor,0);
+  const saldo = totalR-totalD;
+  document.getElementById("saldo").innerText = saldo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  // barra limite
+  let pct = dataStore.limite?Math.min((totalD/dataStore.limite)*100,100):0;
+  document.getElementById("bar").style.width = pct+'%';
+  document.getElementById("percent").innerText = Math.floor(pct)+'%';
+  renderLista();
+  renderChart(totalR,totalD);
+  salvar();
+}
+
+// BOTÕES
+function toggleReceita(){receitaBox.style.display=receitaBox.style.display==='none'?'block':'none';despesaBox.style.display='none'}
+function toggleDespesa(){despesaBox.style.display=despesaBox.style.display==='none'?'block':'none';receitaBox.style.display='none'}
+
+function addReceita(cat){
+  const v = +valorReceita.value;
+  if(!v) return;
+  dataStore.receitas.push({valor:v,categoria:cat,data:new Date().toLocaleDateString()});
+  document.getElementById("msg").innerText = msgsR[Math.floor(Math.random()*msgsR.length)];
+  valorReceita.value='';
+  atualizar();
+}
+
+function addDespesa(cat){
+  const v = +valorDespesa.value;
+  if(!v) return;
+  dataStore.despesas.push({valor:v,categoria:cat,data:new Date().toLocaleDateString()});
+  document.getElementById("msg").innerText = msgsD[Math.floor(Math.random()*msgsD.length)];
+  valorDespesa.value='';
+  atualizar();
+}
+
+function renderLista(){
+  lista.innerHTML='';
+  dataStore.despesas.concat(dataStore.receitas).forEach((d,i)=>{
+    const tipo = dataStore.despesas.includes(d)?'Despesa':'Receita';
+    lista.innerHTML+=`<div class="item">${tipo} - ${d.categoria||''} R$ ${d.valor} <button onclick="del(${i})">❌</button></div>`;
+  });
+}
+
+function del(i){
+  const all = dataStore.despesas.concat(dataStore.receitas);
+  const item = all[i];
+  const idxD = dataStore.despesas.indexOf(item);
+  if(idxD>-1){dataStore.despesas.splice(idxD,1)}
+  else{const idxR = dataStore.receitas.indexOf(item);if(idxR>-1)dataStore.receitas.splice(idxR,1);}
+  atualizar();
+}
+
+function renderChart(r,d){
+  if(window.g) window.g.destroy();
+  window.g = new Chart(chart,{
+    type:'doughnut',
+    data:{labels:['Receita','Despesa'],datasets:[{data:[r,d],backgroundColor:['#1db954','#ef4444']}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+// LIMITE
+limite.onchange=e=>{dataStore.limite=+e.target.value; atualizar()}
+
+// MODO ESCURO
+function toggleDark(){document.body.classList.toggle("dark")}
+
+// INICIALIZA
+atualizar();
+</script>
+
+</body>
+</html>
